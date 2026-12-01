@@ -38,10 +38,15 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: 检出代码并运行检查
+        env:
+          GITEA_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: "0"
         run: |
           set -euo pipefail
           git init -q checkout
           cd checkout
+          # 实例要求登录后访问，匿名 fetch 会在 401 后停在凭证提示上。
+          git config http.extraheader "Authorization: Basic $(printf 'x-access-token:%s' "$GITEA_TOKEN" | base64 -w0)"
           git fetch --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           node scripts/check-repo.mjs

@@ -42,11 +42,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: 检出代码
+        env:
+          GITEA_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: "0"
         run: |
           set -euo pipefail
           export PATH="/opt/rust/bin:$HOME/.cargo/bin:$PATH"
           git init -q checkout
           cd checkout
+          # 实例要求登录后访问，匿名 fetch 会在 401 后停在凭证提示上。
+          git config http.extraheader "Authorization: Basic $(printf 'x-access-token:%s' "$GITEA_TOKEN" | base64 -w0)"
           git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
           git fetch --depth 1 origin "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD

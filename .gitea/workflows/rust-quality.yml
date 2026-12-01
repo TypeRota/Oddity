@@ -70,10 +70,14 @@ jobs:
       - name: 检出代码
         env:
           BASE_REF: ${{ github.base_ref || 'main' }}
+          GITEA_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: "0"
         run: |
           mkdir -p checkout
           cd checkout
           git init -q .
+          # 实例要求登录后访问，匿名 fetch 会在 401 后停在凭证提示上。
+          git config http.extraheader "Authorization: Basic $(printf 'x-access-token:%s' "$GITEA_TOKEN" | base64 -w0)"
           git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
           git fetch --no-tags origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
           git fetch --no-tags origin "$GITHUB_REF" || git fetch --no-tags origin "$GITHUB_SHA"

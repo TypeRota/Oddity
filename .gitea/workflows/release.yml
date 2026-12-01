@@ -24,11 +24,15 @@ jobs:
       - name: 检出代码
         env:
           INPUT_TAG: ${{ github.event.inputs.tag }}
+          GITEA_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: "0"
         run: |
           set -euo pipefail
           mkdir -p checkout
           cd checkout
           git init -q .
+          # 实例要求登录后访问，匿名 fetch 会在 401 后停在凭证提示上。
+          git config http.extraheader "Authorization: Basic $(printf 'x-access-token:%s' "$GITEA_TOKEN" | base64 -w0)"
           git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
           git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
           git fetch --no-tags origin '+refs/tags/*:refs/tags/*'
@@ -41,6 +45,7 @@ jobs:
           INPUT_TAG: ${{ github.event.inputs.tag }}
           GITHUB_REF_TYPE: ${{ github.ref_type }}
           GITHUB_REF_NAME: ${{ github.ref_name }}
+          GIT_TERMINAL_PROMPT: "0"
         run: |
           set -euo pipefail
           [ -d checkout ] && cd checkout
